@@ -1,6 +1,6 @@
-import { useContext } from 'react'
+import { useContext } from "react"
 
-import { SiteStateContext, LocaleContext } from '@local/context'
+import { CurrentPageContext, LocaleContext } from "@local/context"
 
 /**
  * Retrieve locale data for the currently visible page.
@@ -15,11 +15,9 @@ import { SiteStateContext, LocaleContext } from '@local/context'
  * localesMap, and alternativeLocales available for the current page.
  */
 export function useLocale(setPage) {
+  const currentPage = useContext(CurrentPageContext)
   const localeCache = useContext(LocaleContext)
-  const { pageHistory } = useContext(SiteStateContext)
 
-  if (setPage && localeCache.get(setPage)) return { ...localeCache.get(setPage) }
-  if (pageHistory && pageHistory.length && localeCache.get(pageHistory[0]))
-    return { ...localeCache.get(pageHistory[0]) }
-  return { ...Array.from(localeCache.values()).pop() }
+  const page = setPage && localeCache.has(setPage) ? setPage : currentPage
+  return { ...localeCache.get(page) }
 }

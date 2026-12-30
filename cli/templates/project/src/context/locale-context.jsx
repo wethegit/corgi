@@ -1,4 +1,4 @@
-import { createContext, useState, useEffect, useContext, useMemo } from "react"
+import { createContext, useState, useEffect, useContext } from "react"
 
 import { SiteStateContext } from "@local/context"
 
@@ -9,31 +9,28 @@ import { SiteStateContext } from "@local/context"
  * to work with this context (see `/hooks/use-locale.js`)
  */
 export const LocaleContext = createContext()
+export const CurrentPageContext = createContext()
 
 export function LocaleProvider({ children, locale }) {
-  const [localeCache, setCache] = useState()
-  const { addPage } = useContext(SiteStateContext)
-  const initLocale = useMemo(() => {
-    const init = new Map()
-    init.set(locale.pageName, { ...locale })
-    return init
-  }, [locale])
+  const [localeCache, setCache] = useState(() => new Map())
+  const { addPage, pageHistory } = useContext(SiteStateContext)
+  // History updates after navigation. The incoming page name can be null on error pages.
+  const currentPage = locale ? locale.pageName : pageHistory[0]
+
+  // Update the cache before rendering children, including language changes on the same page.
+  if (locale && localeCache.get(locale.pageName) !== locale) {
+    setCache(new Map(localeCache).set(locale.pageName, locale))
+  }
 
   useEffect(() => {
-    if (!locale) return
-    
-    addPage(locale.pageName)
-
-    setCache((cur) => {
-      let newCache = new Map(cur)
-      newCache.set(locale.pageName, { ...locale })
-      return newCache
-    })
+    if (locale) addPage(locale.pageName)
   }, [locale, addPage])
 
   return (
-    <LocaleContext.Provider value={localeCache ? localeCache : initLocale}>
-      {children}
+    <LocaleContext.Provider value={localeCache}>
+      <CurrentPageContext.Provider value={currentPage}>
+        {children}
+      </CurrentPageContext.Provider>
     </LocaleContext.Provider>
   )
 }
